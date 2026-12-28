@@ -6,12 +6,10 @@ import (
 
 type Status string
 
-const (
-	StatusNew        Status = "new"
-	StatusInProgress Status = "in progress"
-	StatusComplete   Status = "complete"
-)
-
+// структура "задача"
+// title - название; status - статус работы над задаче;
+// assignee - запись об отвественном сотруднике;
+// dateChange - время последнего изменения статуса
 type Task struct {
 	title      string
 	status     Status
@@ -19,6 +17,8 @@ type Task struct {
 	dateChange time.Time
 }
 
+// перевод задачи в статус "в работе", требует
+// добавление ответсвенного за задачу сотрдника
 func (t *Task) TakeInProgress(assignee string) error {
 	if t.status != StatusNew {
 		return ErrInvalidTransition
@@ -32,6 +32,7 @@ func (t *Task) TakeInProgress(assignee string) error {
 	return nil
 }
 
+// перево задачи в статус "завершена"
 func (t *Task) Complete() error {
 	if t.status != StatusInProgress {
 		return ErrInvalidTransition
@@ -41,6 +42,7 @@ func (t *Task) Complete() error {
 	return nil
 }
 
+// перевод строки в соответсвующий возможный статус задачи
 func ParseStatus(s string) (Status, error) {
 	status := Status(s)
 	if err := validateStatus(status); err != nil {
@@ -49,6 +51,7 @@ func ParseStatus(s string) (Status, error) {
 	return status, nil
 }
 
+// проверка, что переданная строка в качестве статуса содержит допустимое значение
 func validateStatus(status Status) error {
 	switch status {
 	case StatusNew:
@@ -62,23 +65,26 @@ func validateStatus(status Status) error {
 	}
 }
 
+// проверка на соответсвие требованиям названия задачи
 func validateTitle(title string) error {
 	if title == "" {
 		return ErrEmptyTitle
 	}
-	if len(title) > 100 {
+	if len(title) > maxTitleLen {
 		return ErrTitleMaxLen
 	}
 	return nil
 }
 
+// проверка на соответсвие требованиям значения записи о сотруднике
 func validateAssignee(assignee string) error {
-	if len(assignee) > 100 {
+	if len(assignee) > maxAssigneeLen {
 		return ErrAssigneeMaxLen
 	}
 	return nil
 }
 
+// проверка соответсвия наличие ответсвенного сотрудника относительно этапа работы над задачей
 func validateAssigneeForStatus(status Status, assignee string) error {
 	if status != StatusNew && assignee == "" {
 		return ErrRequiresAssignee
@@ -89,6 +95,7 @@ func validateAssigneeForStatus(status Status, assignee string) error {
 	return nil
 }
 
+// проверка даты
 func validateDate(dateChange time.Time) error {
 	if dateChange.After(time.Now()) {
 		return ErrFutureData
@@ -96,6 +103,7 @@ func validateDate(dateChange time.Time) error {
 	return nil
 }
 
+// создание новой задачи
 func NewTask(title string) (*Task, error) {
 	if err := validateTitle(title); err != nil {
 		return nil, err
@@ -103,7 +111,8 @@ func NewTask(title string) (*Task, error) {
 	return &Task{title, StatusNew, "", time.Now()}, nil
 }
 
-func RestoreTask(title string, status Status, assignee string, dateChange time.Time) (*Task, error) {
+// создание структуры "задача" из данных
+func BuildTask(title string, status Status, assignee string, dateChange time.Time) (*Task, error) {
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
