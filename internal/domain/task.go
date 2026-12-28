@@ -5,16 +5,27 @@ import (
 )
 
 type Status string
+type TaskID uint64
 
 // структура "задача"
 // title - название; status - статус работы над задаче;
 // assignee - запись об отвественном сотруднике;
 // dateChange - время последнего изменения статуса
 type Task struct {
+	id         TaskID
 	title      string
 	status     Status
 	assignee   string
 	dateChange time.Time
+}
+
+// задает id задачи
+func (t *Task) SetID(id TaskID) {
+	t.id = id
+}
+
+func (t *Task) GetStatus() Status {
+	return t.status
 }
 
 // перевод задачи в статус "в работе", требует
@@ -32,7 +43,7 @@ func (t *Task) TakeInProgress(assignee string) error {
 	return nil
 }
 
-// перево задачи в статус "завершена"
+// перевод задачи в статус "завершена"
 func (t *Task) Complete() error {
 	if t.status != StatusInProgress {
 		return ErrInvalidTransition
@@ -108,11 +119,11 @@ func NewTask(title string) (*Task, error) {
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	return &Task{title, StatusNew, "", time.Now()}, nil
+	return &Task{0, title, StatusNew, "", time.Now()}, nil
 }
 
 // создание структуры "задача" из данных
-func BuildTask(title string, status Status, assignee string, dateChange time.Time) (*Task, error) {
+func BuildTask(id TaskID, title string, status Status, assignee string, dateChange time.Time) (*Task, error) {
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
@@ -125,5 +136,5 @@ func BuildTask(title string, status Status, assignee string, dateChange time.Tim
 	if err := validateDate(dateChange); err != nil {
 		return nil, err
 	}
-	return &Task{title, status, assignee, dateChange}, nil
+	return &Task{id, title, status, assignee, dateChange}, nil
 }
