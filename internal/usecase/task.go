@@ -15,19 +15,19 @@ func NewTaskUseCase(r TaskRepository) *TaskUseCase {
 }
 
 // CreateTask создает новую задачу и сохраняет её вв репозитории
-func (uc *TaskUseCase) CreateTask(ctx context.Context, rTitle string) (*domain.Task, error) {
+func (uc *TaskUseCase) CreateTask(ctx context.Context, rTitle string) (domain.TaskID, error) {
 	title := strings.TrimSpace(rTitle)
 	task, err := domain.NewTask(title)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 
-	task, err = uc.repo.Create(ctx, task)
+	id, err := uc.repo.Create(ctx, task)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 
-	return task, nil
+	return id, nil
 }
 
 // TakeTaskInProgress по id находит задачу в репозитории, переводит статус в "взята в работу" 
