@@ -24,8 +24,24 @@ func (t *Task) SetID(id TaskID) {
 	t.id = id
 }
 
-func (t *Task) GetStatus() Status {
+func (t *Task) ID() TaskID {
+	return t.id
+}
+
+func (t *Task) Title() string {
+	return t.title
+}
+
+func (t *Task) Status() Status {
 	return t.status
+}
+
+func (t *Task) Assignee() string {
+	return t.assignee
+}
+
+func (t *Task) DateChange() time.Time {
+	return t.dateChange
 }
 
 // перевод задачи в статус "в работе", требует
@@ -123,7 +139,7 @@ func NewTask(title string) (*Task, error) {
 }
 
 // создание структуры "задача" из данных
-func BuildTask(id TaskID, title string, status Status, assignee string, dateChange time.Time) (*Task, error) {
+func RestoreTask(id TaskID, title string, status Status, assignee string, dateChange time.Time) (*Task, error) {
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
