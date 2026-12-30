@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"fmt"
 	"local_api/internal/domain"
 	"strings"
 )
@@ -19,7 +20,7 @@ func (uc *TaskUseCase) CreateTask(ctx context.Context, rTitle string) (domain.Ta
 	title := strings.TrimSpace(rTitle)
 	task, err := domain.NewTask(title)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
 
 	id, err := uc.repo.Create(ctx, task)
@@ -38,7 +39,7 @@ func (uc *TaskUseCase) TakeTaskInProgress(ctx context.Context, id domain.TaskID,
 		return err
 	}
 	if err = task.TakeInProgress(assignee); err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
 
 	if err = uc.repo.Update(ctx, task); err != nil {
@@ -56,7 +57,7 @@ func (uc *TaskUseCase) CompleteTask(ctx context.Context, id domain.TaskID) error
 		return err
 	}
 	if err := task.Complete(); err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrInvalidInput, err)
 	}
 
 	if err := uc.repo.Update(ctx, task); err != nil {

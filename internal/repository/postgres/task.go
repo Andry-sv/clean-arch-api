@@ -2,7 +2,9 @@ package repository
 
 import (
 	"context"
+	"fmt"
 	"local_api/internal/domain"
+	"local_api/internal/usecase"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -11,11 +13,13 @@ import (
 type PostgresTaskRepository struct {
 	pool *pgxpool.Pool
 }
+var _ usecase.TaskRepository = (*PostgresTaskRepository)(nil)
 
 func NewPostgresTaskRepository(pool *pgxpool.Pool) *PostgresTaskRepository {
 	return &PostgresTaskRepository{pool: pool}
 }
 
+// Create создает новую запись в базе данных
 func (r *PostgresTaskRepository) Create(ctx context.Context, task *domain.Task) (domain.TaskID, error) {
 	const q = `
 		INSERT INTO task (title, status, assignee, date_change)
@@ -27,12 +31,13 @@ func (r *PostgresTaskRepository) Create(ctx context.Context, task *domain.Task) 
 	if err := r.pool.QueryRow(ctx, q,
 		task.Title(), task.Status(), task.Assignee(), task.DateChange()).
 		Scan(&id); err != nil {
-		return 0, err
+		return 0, fmt.Errorf("%w: %w", usecase.ErrConflict, err)
 	}
 
 	return id, nil
 }
 
+// Update обновляет данные о задаче в базе данных
 func (r *PostgresTaskRepository) Update(ctx context.Context, task *domain.Task) error {
 	const q = `
 		UPDATE task
@@ -42,12 +47,13 @@ func (r *PostgresTaskRepository) Update(ctx context.Context, task *domain.Task) 
 
 	if _, err := r.pool.Exec(ctx, q,
 		task.Status(), task.Assignee(), task.DateChange(), task.ID()); err != nil {
-		return err
+		return fmt.Errorf("%w: %w", usecase.ErrTaskNotFound, err)
 	}
 
 	return nil
 }
 
+// List создает полный список типа *domain.Task из записей в базе данных
 func (r *PostgresTaskRepository) List(ctx context.Context) ([]*domain.Task, error) {
 	const q = `
 		SELECT id, title, status, assignee, date_change
@@ -56,7 +62,7 @@ func (r *PostgresTaskRepository) List(ctx context.Context) ([]*domain.Task, erro
 	`
 	rows, err := r.pool.Query(ctx, q)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", usecase.ErrConflict, err)
 	}
 	defer rows.Close()
 
@@ -67,20 +73,21 @@ func (r *PostgresTaskRepository) List(ctx context.Context) ([]*domain.Task, erro
 	var dateChange time.Time
 	for rows.Next() {
 		if err := rows.Scan(&id, &title, &status, &assignee, &dateChange); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("Scan task: %w", err)
 		}
 		if task, err = domain.RestoreTask(id, title, domain.Status(status), assignee, dateChange); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("RestoreTask from repository: %w", err)
 		}
 		tasks = append(tasks, task)
 	}
 	if err = rows.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("Iterate read pgx rows: %w", err)
 	}
 
 	return tasks, nil
 }
 
+// GetByID возвращает *domain.Task из записи в базе данных, найденную по переданному id
 func (r *PostgresTaskRepository) GetByID(ctx context.Context, id domain.TaskID) (*domain.Task, error) {
 	const q = `
 		SELECT title, status, assignee, date_change
@@ -92,12 +99,12 @@ func (r *PostgresTaskRepository) GetByID(ctx context.Context, id domain.TaskID) 
 	var dateChange time.Time
 	if err := r.pool.QueryRow(ctx, q, id).
 		Scan(&title, &status, &assignee, &dateChange); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", usecase.ErrTaskNotFound, err)
 	}
 
 	task, err := domain.RestoreTask(id, title, domain.Status(status), assignee, dateChange)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("RestoreTask from repository: %w", err)
 	}
 	return task, nil
 }
