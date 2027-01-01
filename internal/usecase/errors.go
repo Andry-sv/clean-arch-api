@@ -2,6 +2,6 @@ package usecase
 
 import "errors"
 
-var ErrTaskNotFound = errors.New("Task not found in repository")
-var ErrInvalidInput = errors.New("Input values don't meet the requirements")
-var ErrConflict = errors.New("Conflict task with repository requirements")
+var ErrTaskNotFound = errors.New("task not found in repository")
+var ErrInvalidInput = errors.New("input values don't meet the requirements")
+var ErrConflict = errors.New("conflict task with repository requirements")

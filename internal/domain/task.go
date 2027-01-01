@@ -19,11 +19,6 @@ type Task struct {
 	dateChange time.Time
 }
 
-// задает id задачи
-func (t *Task) SetID(id TaskID) {
-	t.id = id
-}
-
 func (t *Task) ID() TaskID {
 	return t.id
 }

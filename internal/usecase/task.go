@@ -33,7 +33,8 @@ func (uc *TaskUseCase) CreateTask(ctx context.Context, rTitle string) (domain.Ta
 
 // TakeTaskInProgress по id находит задачу в репозитории, переводит статус в "взята в работу" 
 // и обновляет данные в репозитории
-func (uc *TaskUseCase) TakeTaskInProgress(ctx context.Context, id domain.TaskID, assignee string) error {
+func (uc *TaskUseCase) TakeTaskInProgress(ctx context.Context, id domain.TaskID, rAssignee string) error {
+	assignee := strings.TrimSpace(rAssignee)
 	task, err := uc.repo.GetByID(ctx, id)
 	if err != nil {
 		return err
